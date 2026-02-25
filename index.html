@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Dashboard</title>
+    <style>
+        /* Apple 風格基礎設定 */
+        :root {
+            --apple-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --glass: rgba(255, 255, 255, 0.2);
+            --glass-border: rgba(255, 255, 255, 0.3);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: var(--apple-font);
+            background: linear-gradient(135deg, #a8c0ff 0%, #f12711 100%); /* 漂亮漸層 */
+            background-attachment: fixed;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        /* 玻璃質感卡片 */
+        .glass-card {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 30px;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.15);
+            width: 90%;
+            max-width: 450px;
+        }
+
+        /* 大時鐘樣式 */
+        #clock {
+            font-size: 5rem;
+            font-weight: 600;
+            letter-spacing: -2px;
+            margin-bottom: 5px;
+        }
+
+        #date {
+            font-size: 1.2rem;
+            opacity: 0.8;
+            margin-bottom: 30px;
+            font-weight: 300;
+        }
+
+        /* 天氣區域 */
+        .weather-section {
+            border-top: 1px solid var(--glass-border);
+            padding-top: 25px;
+        }
+
+        select {
+            background: rgba(255,255,255,0.15);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 12px;
+            font-size: 1rem;
+            outline: none;
+            cursor: pointer;
+            margin-bottom: 15px;
+            width: 100%;
+        }
+
+        select option { color: #333; }
+
+        .weather-data {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            margin-top: 15px;
+        }
+
+        .temp { font-size: 2.5rem; font-weight: 500; }
+        .info-text { text-align: left; line-height: 1.4; }
+        .info-text span { font-size: 0.9rem; opacity: 0.7; display: block; }
+    </style>
+</head>
+<body>
+
+    <div class="glass-card">
+        <div id="clock">00:00</div>
+        <div id="date">2026年2月26日 星期四</div>
+
+        <div class="weather-section">
+            <select id="citySelect" onchange="fetchWeather()">
+                <option value="">選擇城市看天氣</option>
+                <option value="臺北市">臺北市</option>
+                <option value="新北市">新北市</option>
+                <option value="桃園市">桃園市</option>
+                <option value="臺中市">臺中市</option>
+                <option value="臺南市">臺南市</option>
+                <option value="高雄市">高雄市</option>
+                <option value="宜蘭縣">宜蘭縣</option>
+                <option value="花蓮縣">花蓮縣</option>
+            </select>
+
+            <div id="weatherDisplay" style="display: none;">
+                <div class="weather-data">
+                    <div class="temp" id="tempText">24°</div>
+                    <div class="info-text">
+                        <span id="wxText">多雲時晴</span>
+                        <strong id="popText">降雨機率 10%</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. 即時時鐘邏輯
+        function updateClock() {
+            const now = new Date();
+            const h = String(now.getHours()).padStart(2, '0');
+            const m = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('clock').textContent = `${h}:${m}`;
+
+            const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+            document.getElementById('date').textContent = now.toLocaleDateString('zh-TW', options);
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // 2. 氣象署 API 串接邏輯
+        async function fetchWeather() {
+            const city = document.getElementById('citySelect').value;
+            // 這裡已經填入你的授權碼
+            const API_KEY = 'CWA-707542C5-A484-40EE-8437-3C6F7A2430E9'; 
+            
+            if (!city) return;
+
+            try {
+                const response = await fetch(`https://opendata.cwa.gov.tw/api/v1/rest/datastore/F-C0032-001?Authorization=${API_KEY}&locationName=${city}`);
+                const data = await response.json();
+                
+                const elements = data.records.location[0].weatherElement;
+                const wx = elements[0].time[0].parameter.parameterName; // 天氣現象
+                const pop = elements[1].time[0].parameter.parameterName; // 降雨機率
+                const minT = elements[2].time[0].parameter.parameterName; // 最低溫
+                const maxT = elements[4].time[0].parameter.parameterName; // 最高溫
+
+                document.getElementById('tempText').innerText = `${Math.round((parseInt(minT)+parseInt(maxT))/2)}°`;
+                document.getElementById('wxText').innerText = wx;
+                document.getElementById('popText').innerText = `降雨機率 ${pop}%`;
+                
+                document.getElementById('weatherDisplay').style.display = 'block';
+            } catch (error) {
+                console.error("氣象抓取失敗", error);
+            }
+        }
+    </script>
+</body>
+</html>
